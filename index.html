@@ -125,8 +125,16 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
   <div class="bar" style="margin:10px 0 0">
    <label class="f">From <input id="rfrom" class="bi" placeholder="Name or email" style="width:170px"></label>
    <label class="f">Project <select id="rproj" class="bi"></select></label>
+   <button id="rnewp" title="Add a new project to your library">+ New project</button>
    <label class="f">Due <input type="date" id="rdue" class="bi"></label>
    <button id="rscan">Scan text</button><button id="radd" class="primary">Add to queue</button>
+  </div>
+  <div class="bar" id="rnewf" hidden style="margin:8px 0 0">
+   <label class="f">Short name <input id="rnshort" class="bi" placeholder="Shows in the grid" style="width:170px"></label>
+   <label class="f">Full name <input id="rnname" class="bi" placeholder="US0000000.0000-US-Project name" style="width:250px"></label>
+   <label class="f">Client <input id="rnclient" class="bi" placeholder="Client" style="width:120px"></label>
+   <label class="f">PM <input id="rnpm" class="bi" placeholder="PM" style="width:100px"></label>
+   <button id="rnok" class="primary">Create project</button><button id="rncancel">Cancel</button>
   </div>
   <div id="rtasks"></div>
   <p class="mut hint" id="rmsg">Each task line becomes its own queue item. Dates like “next Monday”, “Friday”, “12/15” or “Dec 15” are read from the email, and project numbers such as US0000000.0000 match your project library.</p>
@@ -632,7 +640,7 @@ function addQueue(){
 function qProjSel(q){
  const g={};for(const p of S.projects){const k=p.client||"";(g[k]=g[k]||[]).push(p)}
  const opt=p=>`<option value="${p.id}"${q.pid===p.id?" selected":""}>${esc(p.short||p.name)}</option>`;
- let h=`<select data-qf="pid"><option value=""${q.pid?"":" selected"}>— project —</option>`;
+ let h=`<select data-qf="pid"><option value=""${q.pid?"":" selected"}>— project —</option><option value="__new">+ New project…</option>`;
  h+=Object.keys(g).sort((a,b)=>(a||"~").localeCompare(b||"~")).map(k=>k?`<optgroup label="${esc(k)}">${g[k].map(opt).join("")}</optgroup>`:g[k].map(opt).join("")).join("");
  return h+"</select>";
 }
@@ -668,6 +676,40 @@ const setPane=p=>{pane=p;document.querySelectorAll("#panes button").forEach(b=>b
 document.querySelectorAll("#panes button").forEach(b=>b.onclick=()=>setPane(b.dataset.pane));
 $("#rscan").onclick=()=>scanMail(false);
 $("#radd").onclick=addQueue;
+/* ---------- new project from the requests pane ---------- */
+let newCb=null;
+function askNewProject(cb){
+ newCb=cb||null;
+ const f=$("#rnewf");if(!f)return;
+ f.hidden=false;
+ $("#rnshort").value="";$("#rnclient").value="";$("#rnpm").value="";
+ const m=String($("#rmail").value||"").match(/\b[A-Z]{2}\d{6,}(?:\.\d{3,})?\b/);
+ $("#rnname").value=m?m[0]:"";
+ if(f.scrollIntoView)f.scrollIntoView({block:"nearest"});
+ setTimeout(()=>$("#rnshort").focus(),60);
+}
+function hideNewProject(){const f=$("#rnewf");if(f)f.hidden=true;newCb=null}
+$("#rnewp").onclick=()=>{
+ if(!$("#rnewf").hidden){hideNewProject();return}
+ askNewProject(pid=>{$("#rproj").value=pid;$("#rmsg").textContent="This request now uses the new project."});
+};
+$("#rncancel").onclick=hideNewProject;
+$("#rnok").onclick=()=>{
+ const name=$("#rnname").value.trim();
+ let short=$("#rnshort").value.trim()||shorten(name);
+ if(!short)short=name;
+ if(!short){$("#rmsg").textContent="Type a short name or a full project name first.";$("#rnshort").focus();return}
+ const low=s=>String(s||"").trim().toLowerCase();
+ let p=S.projects.find(x=>low(x.short)===low(short)||(name&&low(x.name)===low(name)));
+ const existed=!!p;
+ if(!p){p={id:uid("p"),short,name,client:$("#rnclient").value.trim(),pm:$("#rnpm").value.trim(),kind:"direct"};S.projects.push(p)}
+ save();
+ if(typeof lib==="function")lib();
+ fillProjSelect();
+ const cb=newCb;hideNewProject();
+ if(cb)cb(p.id);else $("#rproj").value=p.id;
+ $("#rmsg").textContent="Project “"+p.short+"” "+(existed?"was already in your library.":"added to your library.");
+};
 $("#rtasks").addEventListener("click",e=>{
  if(e.target.id==="rta"){readTasks();RT.push("");drawTasks();const els=document.querySelectorAll("#rtasks input[data-ri]");if(els.length)els[els.length-1].focus();return}
  const b=e.target.closest("[data-rdel]");
@@ -679,6 +721,7 @@ $("#rqt").addEventListener("input",e=>{const t=e.target,tr=t.closest("tr[data-q]
 $("#rqt").addEventListener("change",e=>{const t=e.target,tr=t.closest("tr[data-q]");if(!tr)return;
  const q=S.reqs.find(x=>x.id===tr.dataset.q);if(!q)return;
  if(t.dataset.qs){q.status=t.checked?"done":"open";save();reqs();return}
+ if(t.dataset.qf==="pid"&&t.value==="__new"){askNewProject(pid=>{q.pid=pid;save();reqs()});reqs();return}
  if(t.dataset.qf){q[t.dataset.qf]=t.value;save();reqs()}});
 $("#rqt").addEventListener("click",e=>{const b=e.target.closest("[data-qdel]");if(!b)return;S.reqs=S.reqs.filter(q=>q.id!==b.dataset.qdel);save();reqs()});
 $("#rqdone").onclick=()=>{$("#rqdone").classList.toggle("on");reqs()};
