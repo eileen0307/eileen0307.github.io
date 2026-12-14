@@ -65,13 +65,23 @@ textarea{font:inherit;color:inherit;width:100%;background:var(--card);border:1px
 .panes button{padding:7px 16px;font-weight:600}
 label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 .rtask{display:grid;grid-template-columns:1fr 34px;gap:8px;margin-top:8px;align-items:center}
-#rqt{table-layout:fixed;min-width:760px}
+#rqt{table-layout:fixed;min-width:900px}
 #rqt td,#rqt th{padding:0}
 #rqt td input,#rqt td select{padding:7px 8px}
 #rqt td.ck{text-align:center;padding:6px 0}
 #rqt tr.grp td{background:var(--hl);font-weight:600;font-size:12px;color:var(--mut);padding:5px 8px}
 #rqt tr.done td{background:color-mix(in srgb,var(--abs) 10%,transparent)}
 #rqt tr.done td input{opacity:.6}
+#rqt td.days{padding:6px 8px}
+.dl{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;white-space:nowrap}
+.dln{min-width:44px;text-align:right}
+.dlt{flex:1;min-width:40px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--line) 75%,transparent);overflow:hidden}
+.dlt i{display:block;height:100%;border-radius:3px;background:#4a9e6b}
+.dlate .dlt i{background:#c0392b}.dlate{color:#c0392b}
+.dtoday .dlt i{background:#e0912f}.dtoday{color:#b26a00}
+.dsoon .dlt i{background:#d8b23c}.dsoon{color:#8a6d1f}
+.dfar .dlt i{background:#4a9e6b}.dfar{color:#2f7d4f}
+.qsub{font-size:11px;color:var(--mut);padding:2px 8px 6px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body><main>
 <h1>Project time tracker</h1>
 <div class="bar" id="fbar"><input id="fname" value="project-tracker" aria-label="File name" style="width:190px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--card)"><button id="fsave">Save to file</button><button id="fload">Load file</button><label class="mut"><input type="checkbox" id="fmerge"> Merge into current data</label><button id="fnew">New blank file</button><span id="fmsg" class="mut" role="status"></span><input type="file" id="ffile" accept=".json,application/json" hidden></div>
@@ -136,15 +146,16 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
    <label class="f">PM <input id="rnpm" class="bi" placeholder="PM" style="width:100px"></label>
    <button id="rnok" class="primary">Create project</button><button id="rncancel">Cancel</button>
   </div>
+  <div class="mut" id="rdetail" style="font-size:12px;margin:8px 0 0"></div>
   <div id="rtasks"></div>
-  <p class="mut hint" id="rmsg">Each task line becomes its own queue item. Dates like “next Monday”, “Friday”, “12/15” or “Dec 15” are read from the email, and project numbers such as US0000000.0000 match your project library.</p>
+  <p class="mut hint" id="rmsg">Each task line becomes its own queue item. Labelled requests are read field by field: Site Name, Site Owner, Project Number, Project Folder, Due and Map Request. Plain emails still work: “next Monday”, “Friday”, “12/15” or “Dec 15” set the date, and a project number such as US0000000.0000 finds the project.</p>
  </div>
  <div class="card">
   <div class="bar"><h2 style="margin:0">Request queue</h2><span class="mut" id="rqsum"></span><span class="sp"></span>
    <select id="rqproj" class="bi" aria-label="Filter by project"></select>
    <button id="rqdone">Show done</button><button id="rqcsv">Export CSV</button></div>
   <div class="wrap"><table id="rqt"></table></div>
-  <p class="mut hint">Tick a task when it is done, edit any cell in place, or ✕ to remove it. Export CSV opens in Excel, Outlook or Teams, so the queue can be handed to Copilot or dropped in OneDrive.</p>
+  <p class="mut hint">The bar in Days left shows the time you have: green is more than a week, yellow is this week, orange is due today, red is late. Tick a task when it is done, edit any cell in place, or ✕ to remove it. Export CSV opens in Excel, Outlook or Teams, so the queue can be handed to Copilot or dropped in OneDrive.</p>
  </div>
 </div>
 </main>
@@ -533,7 +544,7 @@ function dateIn(t,now){
   const d=new Date(m[3]?+m[3]:now.getFullYear(),MO[m[2].slice(0,3).toLowerCase()],+m[1]);if(!isNaN(d))return d}
  if(/\b(today|tonight)\b/i.test(t))return new Date(now);
  if(/\btomorrow\b/i.test(t))return at(1);
- if(/\b(end of week|eow)\b/i.test(t))return at((5-now.getDay()+7)%7);
+ if(/\b(end of week|eow|this week)\b/i.test(t))return at((5-now.getDay()+7)%7);
  if(/\bnext week\b/i.test(t))return at(((1-now.getDay()+7)%7)||7);
  if((m=t.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)\b/i))){
   const wd=WD[m[1].slice(0,3).toLowerCase()],d=(wd-now.getDay()+7)%7;return at(d||7)}
@@ -571,9 +582,29 @@ function scanFrom(txt){
  if((m=t.match(/(?:^|\n)\s*([A-Z][^\n<]{1,40})\s+wrote:/)))return m[1].trim();
  return"";
 }
-function scanTasks(txt){
- let t=stripHeaders(String(txt||""));
- t=t.replace(/\b(?:this|that|it)(?:'s| is| are)?\s+(?:all\s+)?(?:due|needed|required)\b[^.!?\n]*([.!?]?)/gi,"$1 ");
+let RF={site:"",owner:"",folder:"",num:""};
+function parseFields(txt){
+ const T=String(txt||"").replace(/\r/g,"");
+ const grab=function(...names){
+  for(const n of names){
+   const m=T.match(new RegExp("^[ \\t]*"+n+"[ \\t]*[:#-][ \\t]*(.*)$","im"));
+   if(m&&m[1].trim())return m[1].trim();
+  }
+  return"";
+ };
+ const f={site:grab("site name","site","location"),
+  owner:grab("site owner","owner","client","customer"),
+  num:grab("project number","project no\\.?","project #","proj(?:ect)? num(?:ber)?","project id").replace(/[.,;]+$/,""),
+  folder:grab("project folder","folder","gis folder","network path"),
+  due:grab("due date","due","due by","needed by","needed","deadline","required by"),
+  req:""};
+ const m=T.match(/^[ \t]*(?:map request|request|deliverables?|scope(?: of work)?|what we need|tasks?)[ \t]*[:#-][ \t]*([\s\S]*)$/im);
+ if(m)f.req=m[1].trim();
+ return f;
+}
+function splitTasks(raw){
+ let t=String(raw||"");
+ t=t.replace(/\b(?:this|that|it)(?:'s|s| is| are)?\s+(?:all\s+)?(?:due|needed|required)\b[^.!?\n]*([.!?]?)/gi,"$1 ");
  t=t.replace(/\b(?:due|deadline(?:\s+is)?|no later than)\b[^.!?\n]*([.!?]?)/gi,"$1 ");
  t=t.replace(/\b(?:by|before)\s+(?:next\s+|this\s+|the\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|end of week|eow|next week|\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?)\b[^,.;!?\n]*[.!?]?/gi," ");
  if(!t.trim())return[];
@@ -595,6 +626,10 @@ function scanTasks(txt){
  }
  return out.slice(0,15);
 }
+function scanTasks(txt){
+ const f=parseFields(txt);
+ return {tasks:splitTasks(f.req||stripHeaders(String(txt||""))),fields:f};
+}
 function fillProjSelect(){
  const g={};for(const p of S.projects){const k=p.client||"";(g[k]=g[k]||[]).push(p)}
  const opt=p=>`<option value="${p.id}">${esc(p.short||p.name)}</option>`;
@@ -609,7 +644,12 @@ function drawTasks(){
 }
 function readTasks(){const els=[...document.querySelectorAll("#rtasks input[data-ri]")];if(els.length)RT=els.map(i=>i.value)}
 function scanMail(silent){
- const txt=$("#rmail").value,pid=findProject(txt),due=parseDue(txt),frm=scanFrom(txt);let tasks=scanTasks(txt);
+ const txt=$("#rmail").value,sc=scanTasks(txt),F=sc.fields||{};
+ const now=new Date(),fieldDue=F.due&&dateIn(F.due,now)?iso(dateIn(F.due,now)):"";
+ const due=fieldDue||parseDue(txt),pid=findProject((F.num?F.num+" ":"")+txt),frm=scanFrom(txt);let tasks=sc.tasks;
+ RF={site:F.site||"",owner:F.owner||"",folder:F.folder||"",num:F.num||""};
+ const det=[["Site",RF.site],["Owner",RF.owner],["Project no.",RF.num],["Folder",RF.folder]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("  ·  ");
+ if($("#rdetail"))$("#rdetail").textContent=det;
  if(pid&&tasks.length){const p=pget(pid);
   if(p){const nm=[p.short,p.name].filter(Boolean).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
    tasks=tasks.map(v=>v.replace(new RegExp("\\s*(?:for|on|re:?)?\\s*(?:"+nm+")\\b\\s*","i")," ").replace(/\s{2,}/g," ").replace(/[\s,;:.?!-]+$/,"").trim()).filter(Boolean)}}
@@ -622,6 +662,7 @@ function scanMail(silent){
   const n=RT.filter(v=>String(v).trim()).length,bits=[n+" task"+(n===1?"":"s")+" found"];
   if(due)bits.push("due "+parse(due).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}));
   if(pid)bits.push("project "+pshort({pid}));
+  else if(F.num)bits.push("project "+F.num+" is not in your library — use + New project");
   if(!txt.trim())bits.push("paste an email first");
   $("#rmsg").textContent=bits.join(" · ");
  }
@@ -632,8 +673,10 @@ function addQueue(){
  if(!tasks.length){scanMail(true);tasks=RT.map(v=>String(v).trim()).filter(Boolean)}
  if(!tasks.length){$("#rmsg").textContent="Paste a request or type a task first.";return}
  const pid=$("#rproj").value||"",due=$("#rdue").value||"",frm=$("#rfrom").value.trim(),mail=$("#rmail").value.trim(),gid=uid("g"),now=new Date().toISOString();
- tasks.forEach((task,i)=>S.reqs.push({id:uid("q"),gid,pid,task,due,status:"open",from:frm,mail:i?"":mail,created:now}));
+ const det={site:RF.site||"",owner:RF.owner||"",folder:RF.folder||"",num:RF.num||""};
+ tasks.forEach((task,i)=>S.reqs.push({id:uid("q"),gid,pid,task,due,status:"open",from:frm,mail:i?"":mail,created:now,site:det.site,owner:det.owner,folder:det.folder,num:det.num}));
  save();RT=[""];drawTasks();$("#rmail").value="";$("#rfrom").value="";$("#rdue").value="";
+ RF={site:"",owner:"",folder:"",num:""};if($("#rdetail"))$("#rdetail").textContent="";
  $("#rmsg").textContent=tasks.length+(tasks.length===1?" task":" tasks")+" added to the queue.";
  reqs();
 }
@@ -644,14 +687,31 @@ function qProjSel(q){
  h+=Object.keys(g).sort((a,b)=>(a||"~").localeCompare(b||"~")).map(k=>k?`<optgroup label="${esc(k)}">${g[k].map(opt).join("")}</optgroup>`:g[k].map(opt).join("")).join("");
  return h+"</select>";
 }
+function daysLeft(q){
+ if(!q.due)return null;
+ const d=Math.round((parse(q.due)-parse(iso(new Date())))/864e5);
+ return isNaN(d)?null:d;
+}
+function daysCell(q){
+ const d=daysLeft(q);
+ if(d===null)return `<td class="days"><span class="mut">no date</span></td>`;
+ const lab=d<0?(-d)+"d late":d===0?"today":d+" d";
+ const cls=d<0?"dlate":d===0?"dtoday":d<=7?"dsoon":"dfar";
+ const pct=d<0?100:Math.max(6,Math.min(100,Math.round(d/21*100)));
+ const tip=d<0?(-d)+" days late":d===0?"Due today":"Due in "+d+" days";
+ return `<td class="days"><div class="dl ${cls}" title="${esc(tip)}"><span class="dln">${esc(lab)}</span><span class="dlt"><i style="width:${pct}%"></i></span></div></td>`;
+}
 function qRow(q){
  const done=q.status==="done";
+ const sub=[q.site,q.owner].filter(Boolean).join(" · ")||q.num||"";
  return `<tr data-q="${q.id}" class="${done?"done":""}">`+
   `<td class="ck"><input type="checkbox" data-qs="${q.id}"${done?" checked":""} aria-label="Done"></td>`+
   `<td>${qProjSel(q)}</td>`+
-  `<td><input data-qf="task" value="${esc(q.task)}" placeholder="Task"></td>`+
+  `<td><input data-qf="task" value="${esc(q.task)}" placeholder="Task">${sub?`<div class="qsub" title="${esc([q.site,q.owner,q.num,q.folder].filter(Boolean).join(" · "))}">${esc(sub)}</div>`:""}</td>`+
   `<td><input type="date" data-qf="due" value="${esc(q.due)}"></td>`+
+  daysCell(q)+
   `<td><input data-qf="from" value="${esc(q.from)}" placeholder="Name"${q.mail?` title="${esc(q.mail)}"`:''}></td>`+
+
   `<td><button class="x" data-qdel="${q.id}" aria-label="Remove from queue">✕</button></td></tr>`;
 }
 function reqs(){
@@ -662,11 +722,12 @@ function reqs(){
  const B=[["Overdue",q=>q.due&&dt(q)<0],["Today",q=>q.due&&dt(q)===0],["Next 7 days",q=>q.due&&dt(q)>0&&dt(q)<=7],["Later",q=>q.due&&dt(q)>7],["No due date",q=>!q.due]];
  const sortQ=(a,b)=>(a.due||"9999-99-99").localeCompare(b.due||"9999-99-99")||String(a.created).localeCompare(String(b.created));
  let html="";
- for(const[lab,pred]of B){const list=open.filter(pred).sort(sortQ);if(list.length)html+=`<tr class="grp"><td colspan="6">${lab} · ${list.length}</td></tr>`+list.map(qRow).join("")}
- if(showDone&&done.length)html+=`<tr class="grp"><td colspan="6">Done · ${done.length}</td></tr>`+done.sort(sortQ).map(qRow).join("");
- $("#rqt").innerHTML=`<colgroup><col style="width:32px"><col style="width:190px"><col><col style="width:132px"><col style="width:150px"><col style="width:34px"></colgroup><thead><tr><th class="ck"></th><th>Project</th><th>Task</th><th>Due</th><th>Requested by</th><th></th></tr></thead><tbody>`+(html||`<tr><td colspan="6" class="mut" style="padding:16px 8px;text-align:center">Nothing in the queue yet. Paste a request above, scan it, and add it.</td></tr>`)+`</tbody>`;
+ for(const[lab,pred]of B){const list=open.filter(pred).sort(sortQ);if(list.length)html+=`<tr class="grp"><td colspan="7">${lab} · ${list.length}</td></tr>`+list.map(qRow).join("")}
+ if(showDone&&done.length)html+=`<tr class="grp"><td colspan="7">Done · ${done.length}</td></tr>`+done.sort(sortQ).map(qRow).join("");
+ $("#rqt").innerHTML=`<colgroup><col style="width:32px"><col style="width:190px"><col><col style="width:126px"><col style="width:112px"><col style="width:140px"><col style="width:34px"></colgroup><thead><tr><th class="ck"></th><th>Project</th><th>Task</th><th>Due</th><th>Days left</th><th>Requested by</th><th></th></tr></thead><tbody>`+(html||`<tr><td colspan="7" class="mut" style="padding:16px 8px;text-align:center">Nothing in the queue yet. Paste a request above, scan it, and add it.</td></tr>`)+`</tbody>`;
  const od=open.filter(q=>q.due&&dt(q)<0).length,tdy=open.filter(q=>q.due&&dt(q)===0).length;
- $("#rqsum").textContent=open.length+" open"+(od?" · "+od+" overdue":"")+(tdy?" · "+tdy+" due today":"");
+ const nd=open.filter(q=>q.due&&dt(q)>0).sort(sortQ)[0];
+ $("#rqsum").textContent=open.length+" open"+(od?" · "+od+" overdue":"")+(tdy?" · "+tdy+" due today":"")+(nd?" · next in "+dt(nd)+" d":"");
  rqBadge();
 }
 function rqBadge(){const n=S.reqs.filter(q=>q.status!=="done").length;const el=$("#rqbadge");if(el)el.textContent=n?" ("+n+")":""}
@@ -682,9 +743,10 @@ function askNewProject(cb){
  newCb=cb||null;
  const f=$("#rnewf");if(!f)return;
  f.hidden=false;
- $("#rnshort").value="";$("#rnclient").value="";$("#rnpm").value="";
+ $("#rnshort").value=RF.site||"";$("#rnclient").value=RF.owner||"";$("#rnpm").value="";
  const m=String($("#rmail").value||"").match(/\b[A-Z]{2}\d{6,}(?:\.\d{3,})?\b/);
- $("#rnname").value=m?m[0]:"";
+ const num=RF.num||(m?m[0]:"");
+ $("#rnname").value=num?(RF.site?num+"-US-"+RF.site:num):"";
  if(f.scrollIntoView)f.scrollIntoView({block:"nearest"});
  setTimeout(()=>$("#rnshort").focus(),60);
 }
@@ -727,10 +789,10 @@ $("#rqt").addEventListener("click",e=>{const b=e.target.closest("[data-qdel]");i
 $("#rqdone").onclick=()=>{$("#rqdone").classList.toggle("on");reqs()};
 $("#rqproj").onchange=()=>reqs();
 $("#rqcsv").onclick=()=>{
- const rows=[["Project","Client","Task","Due","Status","Requested by","Added","Email"]];
+ const rows=[["Project","Client","Task","Due","Days left","Status","Site","Site owner","Folder","Requested by","Added","Email"]];
  for(const q of [...S.reqs].sort((a,b)=>(a.due||"9999-99-99").localeCompare(b.due||"9999-99-99"))){
-  const p=pget(q.pid);
-  rows.push([p?p.name:"",p?p.client:"",q.task||"",q.due||"",q.status==="done"?"Done":"Open",q.from||"",(q.created||"").slice(0,10),q.mail||""]);
+  const p=pget(q.pid),d=daysLeft(q);
+  rows.push([p?p.name:"",p?p.client:"",q.task||"",q.due||"",d===null?"":d<0?(-d)+" days late":d+" days",q.status==="done"?"Done":"Open",q.site||"",q.owner||"",q.folder||"",q.from||"",(q.created||"").slice(0,10),q.mail||""]);
  }
  const csv="\ufeff"+rows.map(r=>r.map(v=>{const s=String(v??"");return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(",")).join("\r\n");
  download("request-queue.csv",csv,"text/csv");
