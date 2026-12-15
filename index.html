@@ -122,12 +122,12 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 </div>
 
 <div class="card" id="util">
- <div class="bar"><h2 style="margin:0">Utilization</h2><span class="mut" style="font-size:12px">Direct hours ÷ worked hours. Holiday and PTO hours stay out of the base, so they do not lower the number.</span><span class="sp"></span>
+ <div class="bar"><h2 style="margin:0">Utilization and billability</h2><span class="mut" style="font-size:12px">Targets: utilization 82%, billability 74.6%. Utilization = direct ÷ worked (direct + indirect). Billability = direct ÷ total (worked + holiday/PTO).</span><span class="sp"></span>
   <button data-u="week">Week</button><button data-u="month">Month</button><button data-u="year">Year</button></div>
  <div class="stat" id="ustat"></div>
  <div class="wrap" id="uchart"></div>
  <div class="wrap" id="utable"></div>
- <p class="mut hint">Each bar is one period. Click a column header in the table to sort; click it again to reverse the order. Holiday / PTO shows all absence hours (Holiday, Vacation, Sick, Personal, Other). Worked hours are direct plus indirect.</p>
+ <p class="mut hint">Each period has two bars: left is utilization, right is billability. Green meets the target, yellow is up to 5 points below, red is more than 5 points below. Click a column header in the table to sort; click it again to reverse the order. Holiday / PTO shows all absence hours (Holiday, Vacation, Sick, Personal, Other).</p>
 </div>
 
 <div class="card">
@@ -208,7 +208,7 @@ function migrate(){
  if(!Array.isArray(S.reqs))S.reqs=[];
  if(!S.ut||typeof S.ut!=="object"||Array.isArray(S.ut))S.ut={by:"week",sort:"key",dir:-1};
  if(S.ut.by!=="week"&&S.ut.by!=="month"&&S.ut.by!=="year")S.ut.by="week";
- if(!["key","util","direct","indirect","abs","worked"].includes(S.ut.sort))S.ut.sort="key";
+ if(!["key","util","bill","direct","indirect","abs","worked","total"].includes(S.ut.sort))S.ut.sort="key";
  if(S.ut.dir!==1&&S.ut.dir!==-1)S.ut.dir=-1;
  for(const q of S.reqs){
   if(!q.id)q.id=uid("q");
@@ -401,6 +401,7 @@ function summary(){
  document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===view));
  drawUtil();
 }
+const UT_TARGET=82,BILL_TARGET=74.6,U_MARGIN=5;
 function uGroups(){
  const by=S.ut.by,G={};
  for(const r of S.rows){
@@ -412,7 +413,7 @@ function uGroups(){
    if(r.kind==="direct")g.direct+=v;else if(r.kind==="indirect")g.indirect+=v;else g.abs+=v;
   }
  }
- return Object.values(G).map(g=>{g.worked=g.direct+g.indirect;return g});
+ return Object.values(G).map(g=>{g.worked=g.direct+g.indirect;g.total=g.worked+g.abs;return g});
 }
 function uLabel(by,k){
  if(by==="year")return k;
@@ -425,36 +426,47 @@ function uShort(by,k){
  if(by==="month"){const[y,m]=k.split("-");return new Date(+y,+m-1,1).toLocaleDateString(undefined,{month:"short"})+" ’"+String(y).slice(2)}
  return parse(k).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 }
-function uColor(u){return u===null?"var(--mut)":u>=80?"#2f7d4f":u>=60?"#8a6d1f":"#c0392b"}
+function uStat(v,target){return v===null||v===undefined?null:v>=target?"good":v>=target-U_MARGIN?"warn":"bad"}
+function uColor(s){return s==="good"?"#2f7d4f":s==="warn"?"#8a6d1f":s==="bad"?"#c0392b":"var(--mut)"}
+function uBar(s){return s==="good"?"#4a9e6b":s==="warn"?"#d8b23c":s==="bad"?"#c0392b":"#b7c0c2"}
 function drawUtil(){
  const el=$("#util");if(!el)return;
  if(!S.ut)S.ut={by:"week",sort:"key",dir:-1};
  const by=S.ut.by,G=uGroups();
  el.querySelectorAll("[data-u]").forEach(x=>x.classList.toggle("on",x.dataset.u===by));
  if(!G.length){$("#ustat").innerHTML="";$("#uchart").innerHTML='<span class="mut">No hours logged yet.</span>';$("#utable").innerHTML="";return}
- const tot=G.reduce((a,g)=>{a.direct+=g.direct;a.indirect+=g.indirect;a.abs+=g.abs;a.worked+=g.worked;return a},{direct:0,indirect:0,abs:0,worked:0});
- const oa=tot.worked?tot.direct/tot.worked*100:null;
- $("#ustat").innerHTML=`<div><b>${oa===null?"–":oa.toFixed(1)+"%"}</b><span>Utilization overall</span></div><div><b style="color:var(--dir)">${f(tot.direct)}</b><span>Direct hrs</span></div><div><b>${f(tot.worked)}</b><span>Worked hrs (direct + indirect)</span></div><div><b style="color:var(--abs)">${f(tot.abs)}</b><span>Holiday / PTO (${f(tot.abs/8)} days)</span></div>`;
+ const tot=G.reduce((a,g)=>{a.direct+=g.direct;a.indirect+=g.indirect;a.abs+=g.abs;a.worked+=g.worked;a.total+=g.total;return a},{direct:0,indirect:0,abs:0,worked:0,total:0});
+ const ou=tot.worked?tot.direct/tot.worked*100:null,ob=tot.total?tot.direct/tot.total*100:null,su=uStat(ou,UT_TARGET),sb=uStat(ob,BILL_TARGET);
+ $("#ustat").innerHTML=`<div><b style="color:${uColor(su)}">${ou===null?"–":ou.toFixed(1)+"%"}</b><span>Utilization overall (target ${UT_TARGET}%)</span></div><div><b style="color:${uColor(sb)}">${ob===null?"–":ob.toFixed(1)+"%"}</b><span>Billability overall (target ${BILL_TARGET}%)</span></div><div><b style="color:var(--dir)">${f(tot.direct)}</b><span>Direct hrs</span></div><div><b>${f(tot.worked)}</b><span>Worked hrs (direct + indirect)</span></div><div><b style="color:var(--abs)">${f(tot.abs)}</b><span>Holiday / PTO (${f(tot.abs/8)} days)</span></div>`;
  const chrono=G.slice().sort((a,b)=>a.key<b.key?-1:1);
- const H=150,top=8,W=Math.max(640,chrono.length*44+40),L=36,bw=(W-L)/chrono.length,base=top+H;
- let svg=`<svg viewBox="0 0 ${W} ${H+52}" style="width:${W}px;min-width:100%" role="img" aria-label="Utilization by ${by}">`;
+ const H=150,top=8,W=Math.max(640,chrono.length*64+40),L=36,bw=(W-L)/chrono.length,base=top+H;
+ let svg=`<svg viewBox="0 0 ${W} ${H+52}" style="width:${W}px;min-width:100%" role="img" aria-label="Utilization and billability by ${by}">`;
  for(const p of[0,25,50,75,100]){const y=top+H*(1-p/100);svg+=`<line x1="${L}" y1="${y}" x2="${W}" y2="${y}" stroke="var(--line)"${p===0?"":' stroke-dasharray="3 3"'}/>`+(p%50===0?`<text x="${L-6}" y="${y+3}" text-anchor="end">${p}%</text>`:"")}
  chrono.forEach((g,i)=>{
-  const x=L+i*bw+bw*.16,w=bw*.68,u=g.worked?Math.min(100,g.direct/g.worked*100):0,y=base-H*u/100,h=base-y;
-  const tip=uLabel(by,g.key)+": "+(g.worked?u.toFixed(1)+"% utilization":"no worked hours")+" · "+f(g.direct)+" direct, "+f(g.indirect)+" indirect, "+f(g.abs)+" holiday/PTO";
-  if(u>0)svg+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${uColor(u)}"><title>${esc(tip)}</title></rect>`;
-  if(chrono.length<=20||i%2===0)svg+=`<text x="${x+w/2}" y="${base+14}" text-anchor="middle">${esc(uShort(by,g.key))}</text>`;
+  const uv=g.worked?Math.min(100,g.direct/g.worked*100):null,bv=g.total?Math.min(100,g.direct/g.total*100):null;
+  const bwPx=Math.min(38,bw*.3),gap=Math.max(2,bw*.07),pair=bwPx*2+gap,x0=L+i*bw+(bw-pair)/2;
+  const tip=uLabel(by,g.key)+": Utilization "+(uv===null?"–":uv.toFixed(1)+"%")+" (target "+UT_TARGET+"%) · Billability "+(bv===null?"–":bv.toFixed(1)+"%")+" (target "+BILL_TARGET+"%) · "+f(g.direct)+" direct, "+f(g.indirect)+" indirect, "+f(g.abs)+" holiday/PTO";
+  const bar=(x,v,target,which)=>{
+   if(v===null||v<=0)return"";
+   const y=base-H*v/100,h=base-y;
+   return `<rect x="${x}" y="${y}" width="${bwPx}" height="${h}" rx="2" fill="${uBar(uStat(v,target))}"><title>${esc(which+": "+tip)}</title></rect>`;
+  };
+  svg+=bar(x0,uv,UT_TARGET,"Utilization")+bar(x0+bwPx+gap,bv,BILL_TARGET,"Billability");
+  const cx=x0+bwPx+gap+bwPx/2;
+  if(chrono.length<=20||i%2===0)svg+=`<text x="${cx}" y="${base+14}" text-anchor="middle">${esc(uShort(by,g.key))}</text>`;
  });
- svg+="</svg><div class=\"legend\"><span><i class=\"dot\" style=\"background:#4a9e6b\"></i>80% or more</span><span><i class=\"dot\" style=\"background:#d8b23c\"></i>60–79%</span><span><i class=\"dot\" style=\"background:#c0392b\"></i>below 60%</span></div>";
+ svg+="</svg><div class=\"legend\"><span><i class=\"dot\" style=\"background:#4a9e6b\"></i>Meets target</span><span><i class=\"dot\" style=\"background:#d8b23c\"></i>Up to 5 points below</span><span><i class=\"dot\" style=\"background:#c0392b\"></i>More than 5 points below</span><span>Left bar: Utilization (target 82%) · Right bar: Billability (target 74.6%)</span></div>";
  $("#uchart").innerHTML=svg;
  const sort=S.ut.sort,dir=S.ut.dir;
- const sv=g=>sort==="key"?g.key:sort==="util"?(g.worked?g.direct/g.worked:-1):(g[sort]||0);
- const R=G.slice().sort((a,b)=>{const x=sv(a),y=sv(b);if(sort==="key")return (x<y?-1:x>y?1:0)*dir;return (x-y)*dir||(a.key<b.key?-1:1)});
+ const val=(g,k)=>k==="key"?g.key:k==="util"?(g.worked?g.direct/g.worked:-1):k==="bill"?(g.total?g.direct/g.total:-1):(g[k]||0);
+ const R=G.slice().sort((a,b)=>{const x=val(a,sort),y=val(b,sort);if(sort==="key")return (x<y?-1:x>y?1:0)*dir;return (x-y)*dir||(a.key<b.key?-1:1)});
  const ar=k=>sort===k?(dir<0?" ▼":" ▲"):"";
  const th=(k,l,t)=>`<th data-uk="${k}"${t?` title="${t}"`:''}>${l}${ar(k)}</th>`;
- let t=`<table class="s" id="utbl"><thead><tr>${th("key","Period","Click to sort")}${th("util","Utilization","Direct ÷ worked hours")}${th("direct","Direct hrs","Click to sort")}${th("indirect","Indirect hrs","Click to sort")}${th("abs","Holiday / PTO","Holiday, vacation, sick and personal hours")}${th("worked","Worked hrs","Direct + indirect")}</tr></thead><tbody>`;
- for(const g of R){const u=g.worked?g.direct/g.worked*100:null;
-  t+=`<tr><td>${esc(uLabel(by,g.key))}</td><td class="uv" style="color:${uColor(u)}">${u===null?"–":u.toFixed(1)+"%"}</td><td>${f(g.direct)}</td><td>${f(g.indirect)}</td><td title="${f(g.abs/8)} days">${f(g.abs)}</td><td>${f(g.worked)}</td></tr>`}
+ let t=`<table class="s" id="utbl"><thead><tr>${th("key","Period","Click to sort")}${th("util","Utilization ("+UT_TARGET+"%)","Direct ÷ worked hours")}${th("bill","Billability ("+BILL_TARGET+"%)","Direct ÷ total hours, including holiday and PTO")}${th("direct","Direct hrs","Click to sort")}${th("indirect","Indirect hrs","Click to sort")}${th("abs","Holiday / PTO","Holiday, vacation, sick and personal hours")}${th("worked","Worked hrs","Direct + indirect")}${th("total","Total hrs","Worked + holiday/PTO")}</tr></thead><tbody>`;
+ for(const g of R){
+  const uv=g.worked?g.direct/g.worked*100:null,bv=g.total?g.direct/g.total*100:null;
+  t+=`<tr><td>${esc(uLabel(by,g.key))}</td><td class="uv" style="color:${uColor(uStat(uv,UT_TARGET))}" title="${uv===null?"No worked hours":"Target "+UT_TARGET+"%"}">${uv===null?"–":uv.toFixed(1)+"%"}</td><td class="uv" style="color:${uColor(uStat(bv,BILL_TARGET))}" title="Target ${BILL_TARGET}%">${bv===null?"–":bv.toFixed(1)+"%"}</td><td>${f(g.direct)}</td><td>${f(g.indirect)}</td><td title="${f(g.abs/8)} days">${f(g.abs)}</td><td>${f(g.worked)}</td><td>${f(g.total)}</td></tr>`;
+ }
  $("#utable").innerHTML=t+"</tbody></table>";
 }
 function lib(){
