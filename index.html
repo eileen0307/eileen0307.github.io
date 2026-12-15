@@ -122,12 +122,16 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 </div>
 
 <div class="card" id="util">
- <div class="bar"><h2 style="margin:0">Utilization and billability</h2><span class="mut" style="font-size:12px">Targets: utilization 82%, billability 74.6%. Utilization = direct ÷ worked (direct + indirect). Billability = direct ÷ total (worked + holiday/PTO).</span><span class="sp"></span>
-  <button data-u="week">Week</button><button data-u="month">Month</button><button data-u="year">Year</button></div>
- <div class="stat" id="ustat"></div>
- <div class="wrap" id="uchart"></div>
- <div class="wrap" id="utable"></div>
- <p class="mut hint">Each period has two bars: left is utilization, right is billability. Green meets the target, yellow is up to 5 points below, red is more than 5 points below. Click a column header in the table to sort; click it again to reverse the order. Holiday / PTO shows all absence hours (Holiday, Vacation, Sick, Personal, Other).</p>
+ <div class="bar" style="margin-bottom:0"><h2 style="margin:0">Utilization and billability</h2><span class="mut" style="font-size:12px">Hidden by default. Click Show to see the targets and the chart.</span><span class="sp"></span>
+  <button id="utog" aria-expanded="false">Show</button></div>
+ <div id="ubody" hidden>
+  <div class="bar" style="margin:10px 0 0"><span class="mut" style="font-size:12px">Targets: utilization 82%, billability 74.6%. Utilization = direct ÷ worked (direct + indirect). Billability = direct ÷ total (worked + holiday/PTO).</span><span class="sp"></span>
+   <button data-u="week">Week</button><button data-u="month">Month</button><button data-u="year">Year</button></div>
+  <div class="stat" id="ustat"></div>
+  <div class="wrap" id="uchart"></div>
+  <div class="wrap" id="utable"></div>
+  <p class="mut hint">Each period has two bars: left is utilization, right is billability. Green meets the target, yellow is up to 5 points below, red is more than 5 points below. Click a column header in the table to sort; click it again to reverse the order. Holiday / PTO shows all absence hours (Holiday, Vacation, Sick, Personal, Other).</p>
+ </div>
 </div>
 
 <div class="card">
@@ -206,6 +210,7 @@ function migrate(){
  if(!S.sw||typeof S.sw!=="object"||Array.isArray(S.sw))S.sw={};
  if(!S.sh||typeof S.sh!=="object"||Array.isArray(S.sh))S.sh={};
  if(!Array.isArray(S.reqs))S.reqs=[];
+ if(typeof S.utOpen!=="boolean")S.utOpen=false;
  if(!S.ut||typeof S.ut!=="object"||Array.isArray(S.ut))S.ut={by:"week",sort:"key",dir:-1};
  if(S.ut.by!=="week"&&S.ut.by!=="month"&&S.ut.by!=="year")S.ut.by="week";
  if(!["key","util","bill","direct","indirect","abs","worked","total"].includes(S.ut.sort))S.ut.sort="key";
@@ -431,6 +436,10 @@ function uColor(s){return s==="good"?"#2f7d4f":s==="warn"?"#8a6d1f":s==="bad"?"#
 function uBar(s){return s==="good"?"#4a9e6b":s==="warn"?"#d8b23c":s==="bad"?"#c0392b":"#b7c0c2"}
 function drawUtil(){
  const el=$("#util");if(!el)return;
+ const open=!!S.utOpen,body=$("#ubody"),tg=$("#utog");
+ if(body)body.hidden=!open;
+ if(tg){tg.textContent=open?"Hide":"Show";tg.setAttribute("aria-expanded",open?"true":"false");tg.classList.toggle("on",open)}
+ if(!open)return;
  if(!S.ut)S.ut={by:"week",sort:"key",dir:-1};
  const by=S.ut.by,G=uGroups();
  el.querySelectorAll("[data-u]").forEach(x=>x.classList.toggle("on",x.dataset.u===by));
@@ -579,6 +588,7 @@ $("#addA").onclick=()=>{S.rows.push({id:uid("r"),wk:iso(wkStart(anchor)),kind:"a
 $("#prev").onclick=()=>{anchor=addD(anchor,-7);all()};$("#next").onclick=()=>{anchor=addD(anchor,7);all()};$("#today").onclick=()=>{anchor=new Date();all()};
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;summary()});
 $("#util").addEventListener("click",e=>{
+ if(e.target.closest("#utog")){S.utOpen=!S.utOpen;save();drawUtil();return}
  const b=e.target.closest("[data-u]");
  if(b){S.ut.by=b.dataset.u;S.ut.sort="key";S.ut.dir=-1;save();drawUtil();return}
  const th=e.target.closest("th[data-uk]");
@@ -588,7 +598,7 @@ $("#tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){filt=b.dataset
 $("#we").onclick=()=>{S.showWe=!S.showWe;save();grid()};
 const say=t=>{$("#fmsg").textContent=t};let dl=null;
 try{window.claude&&claude.use("downloads").then(d=>{dl=d}).catch(()=>{})}catch(e){}
-const snapshot=()=>JSON.stringify({app:"project-tracker",version:2,saved:new Date().toISOString(),projects:S.projects,rows:S.rows,reqs:S.reqs,hours:S.hours,colw:S.colw,ut:S.ut,showWe:S.showWe,rowh:S.rowh,rh:S.rh,sw:S.sw,sh:S.sh},null,2);
+const snapshot=()=>JSON.stringify({app:"project-tracker",version:2,saved:new Date().toISOString(),projects:S.projects,rows:S.rows,reqs:S.reqs,hours:S.hours,colw:S.colw,ut:S.ut,utOpen:S.utOpen,showWe:S.showWe,rowh:S.rowh,rh:S.rh,sw:S.sw,sh:S.sh},null,2);
 const download=(name,text,type="application/json")=>{const b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
 $("#saveNow").onclick=()=>{save();const b=$("#saveNow"),o="Save";b.textContent="Saved ✓";clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=o},1600);say("Saved to this browser at "+new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}))};
 $("#fsave").onclick=async()=>{
@@ -609,6 +619,7 @@ $("#ffile").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!
    if(Array.isArray(d.reqs))S.reqs=d.reqs;
    if(d.colw&&typeof d.colw==="object")S.colw=d.colw;
    if(d.ut&&typeof d.ut==="object")S.ut=d.ut;
+   if(typeof d.utOpen==="boolean")S.utOpen=d.utOpen;
    if(typeof d.showWe==="boolean")S.showWe=d.showWe;
    if(typeof d.rowh==="number")S.rowh=d.rowh;
    if(d.rh&&typeof d.rh==="object")S.rh=d.rh;
