@@ -88,6 +88,11 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 #utbl th[data-uk]:hover{background:color-mix(in srgb,var(--dir) 18%,var(--hl))}
 #utbl td+td,#utbl th+th{text-align:right}
 #utbl td.uv{font-weight:600;font-variant-numeric:tabular-nums}
+#pmsg{font-size:12px;font-weight:600;color:#2f7d4f;background:color-mix(in srgb,#4a9e6b 12%,transparent);border:1px solid color-mix(in srgb,#4a9e6b 38%,transparent);border-radius:6px;padding:3px 8px}
+#pmsg:empty{display:none}
+#pmsg.neg{color:#c0392b;background:color-mix(in srgb,#c0392b 10%,transparent);border-color:color-mix(in srgb,#c0392b 38%,transparent)}
+#pto input.bi{min-width:0}
+#ptbl td+td,#ptbl th+th{text-align:right}
 </style></head><body><main>
 <h1>Project time tracker</h1>
 <div class="bar" id="fbar"><input id="fname" value="project-tracker" aria-label="File name" style="width:190px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--card)"><button id="fsave">Save to file</button><button id="fload">Load file</button><label class="mut"><input type="checkbox" id="fmerge"> Merge into current data</label><button id="fnew">New blank file</button><span id="fmsg" class="mut" role="status"></span><input type="file" id="ffile" accept=".json,application/json" hidden></div>
@@ -121,6 +126,29 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
  <p class="mut hint" id="whn">Drag the right edge of a summary table header to resize that column, or the bottom edge of the first header cell to change row height.</p>
 </div>
 
+<div class="card" id="pto">
+ <div class="bar" style="margin-bottom:0"><h2 style="margin:0">PTO balance</h2><span class="mut" style="font-size:12px">Hidden by default. Click Show to see your PTO hours and accrual.</span><span id="pmsg" role="status"></span><span class="sp"></span>
+  <button id="ptog" aria-expanded="false">Show</button></div>
+ <div id="pbody" hidden>
+  <div class="stat" id="pstat"></div>
+  <div id="pbar" style="max-width:520px"></div>
+  <div class="mut" id="pinfo" style="font-size:12px;margin:6px 0 0"></div>
+  <div class="wrap" id="plist"></div>
+  <details style="margin-top:10px"><summary class="mut" style="font-size:12px;cursor:pointer">PTO settings</summary>
+   <div class="bar" style="margin:10px 0 0">
+    <label class="f">PTO days per year <input type="number" id="p_days" min="0" step="0.5" class="bi" style="width:72px"></label>
+    <label class="f">Hours per day <input type="number" id="p_hpd" min="1" max="24" step="0.25" class="bi" style="width:72px"></label>
+    <label class="f">Accrual per pay period <input type="number" id="p_rate" min="0" step="0.01" class="bi" style="width:80px"></label>
+    <label class="f">Days per pay period <input type="number" id="p_period" min="1" step="1" class="bi" style="width:72px"></label>
+    <label class="f">Last payday <input type="date" id="p_anchor" class="bi"></label>
+    <label class="f">Accrued on that payday <input type="number" id="p_accrued" min="0" step="0.01" class="bi" style="width:80px"></label>
+   </div>
+   <div class="bar" style="margin:0" id="p_types"></div>
+  </details>
+  <p class="mut hint">Your balance is accrued hours minus the absence hours you log with the PTO types ticked above. Tick a box to change which absence types use PTO. The first year is pro-rated: set “Last payday” and “Accrued on that payday” to the hours you had accrued then; every pay period after that adds the accrual rate.</p>
+ </div>
+</div>
+
 <div class="card" id="util">
  <div class="bar" style="margin-bottom:0"><h2 style="margin:0">Utilization and billability</h2><span class="mut" style="font-size:12px">Hidden by default. Click Show to see the targets and the chart.</span><span class="sp"></span>
   <button id="utog" aria-expanded="false">Show</button></div>
@@ -130,7 +158,7 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
   <div class="stat" id="ustat"></div>
   <div class="wrap" id="uchart"></div>
   <div class="wrap" id="utable"></div>
-  <p class="mut hint">Each period has two bars: left is utilization, right is billability. Green meets the target, yellow is up to 5 points below, red is more than 5 points below. Click a column header in the table to sort; click it again to reverse the order. Holiday / PTO shows all absence hours (Holiday, Vacation, Sick, Personal, Other).</p>
+  <p class="mut hint">Each period has two bars: left is utilization, right is billability. Green meets the target, yellow is up to 5 points below, red is more than 5 points below. Click a column header in the table to sort; click it again to reverse the order. Holiday / PTO shows all absence hours (Holiday, Vacation, Sick, Personal, Other, PTO).</p>
  </div>
 </div>
 
@@ -179,8 +207,9 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 </div>
 </main>
 <script>
-const SEED={"projects":[],"rows":[],"hours":{}};;
-const KEY="project-tracker-v2",ABS=["Holiday","Vacation","Sick","Personal","Other"];
+const SEED={"projects":[],"rows":[],"hours":{}};
+const KEY="project-tracker-v2",ABS=["Holiday","Vacation","Sick","Personal","Other","PTO"];
+const PTO_DEF={days:17,hpd:8,rate:4.92,period:14,anchor:"2026-12-18",accrued:19.68,types:["PTO","Vacation"]};
 const DEF={g:28,p:210,c:120,t:170,m:120,k:95,s:105,n:150,tot:74,mo:76,yr:76,x:34,d0:64,d1:64,d2:64,d3:64,d4:64,d5:64,d6:64};
 const KEYS=["g","p","c","t","m","k","s","d0","d1","d2","d3","d4","d5","d6","tot","mo","yr","n","x"];
 const $=s=>document.querySelector(s);
@@ -215,6 +244,16 @@ function migrate(){
  if(S.ut.by!=="week"&&S.ut.by!=="month"&&S.ut.by!=="year")S.ut.by="week";
  if(!["key","util","bill","direct","indirect","abs","worked","total"].includes(S.ut.sort))S.ut.sort="key";
  if(S.ut.dir!==1&&S.ut.dir!==-1)S.ut.dir=-1;
+ if(!S.pto||typeof S.pto!=="object"||Array.isArray(S.pto))S.pto={};
+ for(const k of ["days","hpd","rate","period","accrued"]){
+  if(typeof S.pto[k]!=="number"||!isFinite(S.pto[k])||S.pto[k]<0)S.pto[k]=PTO_DEF[k];
+ }
+ if(S.pto.hpd<0.25)S.pto.hpd=PTO_DEF.hpd;
+ if(S.pto.period<1)S.pto.period=PTO_DEF.period;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(S.pto.anchor||"")||isNaN(parse(S.pto.anchor).getTime()))S.pto.anchor=PTO_DEF.anchor;
+ if(!Array.isArray(S.pto.types))S.pto.types=PTO_DEF.types.slice();
+ S.pto.types=S.pto.types.filter(t=>ABS.includes(t));
+ if(typeof S.ptoOpen!=="boolean")S.ptoOpen=false;
  for(const q of S.reqs){
   if(!q.id)q.id=uid("q");
   if(typeof q.pid!=="string")q.pid="";
@@ -404,8 +443,75 @@ function summary(){
  $("#byc").innerHTML=tb(Object.entries(CT).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${wd?Math.round(v/wd*100):0}%</td><td>${f(v)}</td></tr>`),["Client","Share","Hours"],"byc");
  $("#bya").innerHTML=tb(Object.entries(AT).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${f(v/8)} days</td><td>${f(v)}</td></tr>`),["Type","Days (8h)","Hours"],"bya");
  document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===view));
- drawUtil();
+ drawUtil();drawPto();
 }
+/* ---------- PTO balance ---------- */
+let ptoMsg="";
+function ptoCfg(){
+ if(!S.pto||typeof S.pto!=="object"||Array.isArray(S.pto))S.pto={};
+ const P=S.pto;
+ for(const k of ["days","hpd","rate","period","accrued"])if(typeof P[k]!=="number"||!isFinite(P[k])||P[k]<0)P[k]=PTO_DEF[k];
+ if(P.hpd<0.25)P.hpd=PTO_DEF.hpd;
+ if(P.period<1)P.period=PTO_DEF.period;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(P.anchor||"")||isNaN(parse(P.anchor).getTime()))P.anchor=PTO_DEF.anchor;
+ if(!Array.isArray(P.types))P.types=PTO_DEF.types.slice();
+ P.types=P.types.filter(t=>ABS.includes(t));
+ return P;
+}
+function ptoTrack(type){return ptoCfg().types.includes(type)}
+function ptoCalc(when){
+ const c=ptoCfg(),A=parse(c.anchor),D=when?parse(iso(when)):parse(iso(new Date()));
+ const diff=Math.max(0,Math.round((D-A)/864e5)),n=diff>=c.period?Math.floor(diff/c.period):0;
+ const acc=c.accrued+n*c.rate,entries=[];let used=0;
+ for(const r of S.rows){
+  if(r.kind!=="abs"||!c.types.includes(r.project))continue;
+  for(const[d,v]of Object.entries(S.hours[r.id]||{}))if(v>0){used+=v;entries.push({d,type:r.project,v})}
+ }
+ entries.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+ return{c,n,acc,used,bal:acc-used,entries,next:addD(A,(n+1)*c.period),year:c.days*c.hpd};
+}
+const ptoDate=d=>d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+function ptoRemind(type,delta){
+ const K=ptoCalc(),c=K.c;
+ const head=delta>=0?"PTO added: "+f(delta)+" hrs "+type:"PTO removed: "+f(-delta)+" hrs "+type;
+ const tail=K.bal<0?"Short "+f(-K.bal)+" hrs":"Balance "+f(K.bal)+" hrs left ("+f(K.bal/c.hpd)+" days)";
+ ptoMsg=head+" · Used "+f(K.used)+" hrs · "+tail;
+ drawPto();
+}
+function drawPto(){
+ if(!$("#pto"))return;
+ const open=!!S.ptoOpen,body=$("#pbody"),tg=$("#ptog");
+ if(body)body.hidden=!open;
+ if(tg){tg.textContent=open?"Hide":"Show";tg.setAttribute("aria-expanded",open?"true":"false");tg.classList.toggle("on",open)}
+ const K=ptoCalc(),P=K.c,msg=$("#pmsg");
+ if(msg){msg.textContent=ptoMsg;msg.classList.toggle("neg",K.bal<0)}
+ if(!open)return;
+ const bal=K.bal,balCol=bal<0?"#c0392b":bal<P.hpd?"#8a6d1f":"#2f7d4f";
+ $("#pstat").innerHTML=`<div><b style="color:${balCol}">${f(bal)} hrs</b><span>Balance left (${f(bal/P.hpd)} days)</span></div><div><b>${f(K.acc)} hrs</b><span>Accrued to date${K.n?" ("+K.n+" pay period"+(K.n===1?"":"s")+" added)":""}</span></div><div><b style="color:var(--abs)">${f(K.used)} hrs</b><span>PTO used (${f(K.used/P.hpd)} days)</span></div><div><b>${f(K.year)} hrs</b><span>Yearly PTO: ${f(P.days)} days × ${f(P.hpd)} hrs</span></div>`;
+ const pct=K.acc>0?Math.max(0,Math.min(100,K.used/K.acc*100)):0;
+ $("#pbar").innerHTML=`<div class="sb" style="height:14px" title="${f(K.used)} of ${f(K.acc)} accrued hrs used"><span class="seg" style="width:${pct}%"><i style="width:100%;background:${K.used>K.acc?"#c0392b":"var(--abs)"}"></i></span></div>`;
+ $("#pinfo").textContent=`Started with ${f(P.accrued)} hrs accrued on ${ptoDate(parse(P.anchor))}. Each pay period (every ${P.period} days) adds ${f(P.rate)} hrs. Next payday: ${ptoDate(K.next)} (+${f(P.rate)} hrs).`;
+ if(K.entries.length){
+  const rows=K.entries.map(e=>`<tr><td style="text-align:left">${parse(e.d).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})}</td><td style="text-align:left">${esc(e.type||"")}</td><td>${f(e.v)}</td></tr>`).join("");
+  $("#plist").innerHTML=`<table class="s" id="ptbl"><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">PTO type</th><th>Hours</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="2" style="text-align:left">Total PTO used</td><td>${f(K.used)} hrs</td></tr></tfoot></table>`;
+ } else $("#plist").innerHTML='<p class="mut" style="font-size:12px;margin:10px 0 0">No PTO hours logged in your timesheet yet. Add an absence row, pick PTO or Vacation, then enter the hours.</p>';
+ const set=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el&&el.value!==String(v))el.value=v};
+ set("#p_days",P.days);set("#p_hpd",P.hpd);set("#p_rate",P.rate);set("#p_period",P.period);set("#p_anchor",P.anchor);set("#p_accrued",P.accrued);
+ const ty=$("#p_types");
+ if(ty)ty.innerHTML='<span class="mut" style="font-size:12px">Types that use PTO:</span>'+ABS.map(t=>`<label class="f" style="color:var(--ink)"><input type="checkbox" data-pt="${esc(t)}"${P.types.includes(t)?" checked":""}> ${esc(t)}</label>`).join("");
+}
+$("#pto").addEventListener("click",e=>{
+ if(e.target.closest("#ptog")){S.ptoOpen=!S.ptoOpen;if(S.ptoOpen)ptoMsg="";save();drawPto()}
+});
+$("#pbody").addEventListener("change",e=>{
+ const t=e.target,P=ptoCfg();
+ if(t.dataset&&t.dataset.pt){const s=new Set(P.types);if(t.checked)s.add(t.dataset.pt);else s.delete(t.dataset.pt);P.types=[...s];save();drawPto();return}
+ if(t.id&&t.id.indexOf("p_")===0){
+  if(t.id==="p_anchor"){if(/^\d{4}-\d{2}-\d{2}$/.test(t.value)&&!isNaN(parse(t.value).getTime()))P.anchor=t.value}
+  else{const num=parseFloat(t.value);if(isFinite(num)){if(t.id==="p_days")P.days=Math.max(0,num);else if(t.id==="p_hpd")P.hpd=Math.max(0.25,Math.min(24,num));else if(t.id==="p_rate")P.rate=Math.max(0,num);else if(t.id==="p_period")P.period=Math.max(1,Math.round(num));else if(t.id==="p_accrued")P.accrued=Math.max(0,num)}}
+  save();drawPto();
+ }
+});
 const UT_TARGET=82,BILL_TARGET=74.6,U_MARGIN=5;
 function uGroups(){
  const by=S.ut.by,G={};
@@ -508,7 +614,7 @@ tbl.addEventListener("input",e=>{const t=e.target,tr=t.closest("tr[data-id]");if
  if(t.dataset.f==="client"){const p=pget(r.pid);if(p){p.client=t.value;lib()}else{r.client=t.value}save();summary();return}
  if(t.dataset.f&&t.tagName==="INPUT"){r[t.dataset.f]=t.value;save();summary()}});
 tbl.addEventListener("change",e=>{const t=e.target,tr=t.closest("tr[data-id]");if(!tr)return;const r=S.rows.find(x=>x.id===tr.dataset.id);if(!r)return;
- if(t.dataset.d){const v=Math.max(0,Math.min(24,parseFloat(t.value)||0));(S.hours[r.id]=S.hours[r.id]||{})[t.dataset.d]=v;if(!v)delete S.hours[r.id][t.dataset.d];save();totals();summary()}
+ if(t.dataset.d){const old=hrs(r.id,t.dataset.d),v=Math.max(0,Math.min(24,parseFloat(t.value)||0));(S.hours[r.id]=S.hours[r.id]||{})[t.dataset.d]=v;if(!v)delete S.hours[r.id][t.dataset.d];save();totals();summary();if(r.kind==="abs"&&ptoTrack(r.project)&&v!==old)ptoRemind(r.project,v-old)}
  else if(t.dataset.f==="pid"){
   if(t.value==="__new"){
    const p={id:uid("p"),short:"New project",name:"",client:"",pm:"",kind:r.kind==="indirect"?"indirect":"direct"};
@@ -520,9 +626,13 @@ tbl.addEventListener("change",e=>{const t=e.target,tr=t.closest("tr[data-id]");i
    save();grid();summary();lib();
   }
  }
- else if(t.dataset.f==="kind"||t.dataset.f==="project"){r[t.dataset.f]=t.value;save();summary()}
+ else if(t.dataset.f==="kind"||t.dataset.f==="project"){
+  const oldP=r.project;r[t.dataset.f]=t.value;save();summary();
+  if(t.dataset.f==="project"&&r.kind==="abs"){const was=ptoTrack(oldP),isNow=ptoTrack(r.project);
+   if(was!==isNow){const sum=Object.values(S.hours[r.id]||{}).reduce((a,b)=>a+b,0);if(sum)ptoRemind(isNow?r.project:oldP,isNow?sum:-sum)}}
+ }
  else if(t.dataset.f==="status"){r.status=t.value;save();grid();summary()}});
-tbl.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;S.rows=S.rows.filter(r=>r.id!==b.dataset.del);delete S.hours[b.dataset.del];if(S.rh)delete S.rh[b.dataset.del];save();all()});
+tbl.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const gone=S.rows.find(r=>r.id===b.dataset.del),gsum=gone?Object.values(S.hours[gone.id]||{}).reduce((a,v)=>a+v,0):0;S.rows=S.rows.filter(r=>r.id!==b.dataset.del);delete S.hours[b.dataset.del];if(S.rh)delete S.rh[b.dataset.del];save();all();if(gone&&gone.kind==="abs"&&ptoTrack(gone.project)&&gsum)ptoRemind(gone.project,-gsum)});
 $("#lib").addEventListener("input",e=>{const t=e.target,tr=t.closest("tr[data-pid]");if(!tr||!t.dataset.pf)return;const p=pget(tr.dataset.pid);if(!p)return;
  if(t.dataset.pf==="kind")return;
  p[t.dataset.pf]=t.value;save();summary()});
@@ -598,7 +708,7 @@ $("#tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){filt=b.dataset
 $("#we").onclick=()=>{S.showWe=!S.showWe;save();grid()};
 const say=t=>{$("#fmsg").textContent=t};let dl=null;
 try{window.claude&&claude.use("downloads").then(d=>{dl=d}).catch(()=>{})}catch(e){}
-const snapshot=()=>JSON.stringify({app:"project-tracker",version:2,saved:new Date().toISOString(),projects:S.projects,rows:S.rows,reqs:S.reqs,hours:S.hours,colw:S.colw,ut:S.ut,utOpen:S.utOpen,showWe:S.showWe,rowh:S.rowh,rh:S.rh,sw:S.sw,sh:S.sh},null,2);
+const snapshot=()=>JSON.stringify({app:"project-tracker",version:2,saved:new Date().toISOString(),projects:S.projects,rows:S.rows,reqs:S.reqs,hours:S.hours,colw:S.colw,ut:S.ut,utOpen:S.utOpen,pto:S.pto,ptoOpen:S.ptoOpen,showWe:S.showWe,rowh:S.rowh,rh:S.rh,sw:S.sw,sh:S.sh},null,2);
 const download=(name,text,type="application/json")=>{const b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
 $("#saveNow").onclick=()=>{save();const b=$("#saveNow"),o="Save";b.textContent="Saved ✓";clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=o},1600);say("Saved to this browser at "+new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}))};
 $("#fsave").onclick=async()=>{
@@ -620,6 +730,8 @@ $("#ffile").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!
    if(d.colw&&typeof d.colw==="object")S.colw=d.colw;
    if(d.ut&&typeof d.ut==="object")S.ut=d.ut;
    if(typeof d.utOpen==="boolean")S.utOpen=d.utOpen;
+   if(d.pto&&typeof d.pto==="object")S.pto=d.pto;
+   if(typeof d.ptoOpen==="boolean")S.ptoOpen=d.ptoOpen;
    if(typeof d.showWe==="boolean")S.showWe=d.showWe;
    if(typeof d.rowh==="number")S.rowh=d.rowh;
    if(d.rh&&typeof d.rh==="object")S.rh=d.rh;
