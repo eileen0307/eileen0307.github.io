@@ -93,6 +93,9 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 #pmsg.neg{color:var(--bad);background:color-mix(in srgb,var(--badB) 12%,transparent);border-color:color-mix(in srgb,var(--badB) 40%,transparent)}
 #pto input.bi{min-width:0}
 #ptbl td+td,#ptbl th+th{text-align:right}
+#dayc .dcr{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:start;margin-top:8px}
+#dayc .dcr label{font-weight:600;font-size:13px;padding-top:6px;color:var(--ink)}
+#dayc textarea{min-height:52px}
 #yearend{border-left:4px solid var(--dir)}
 #ytbl{min-width:420px}#ytbl th,#ytbl td{padding:9px 12px;white-space:normal;vertical-align:top}
 #ytbl td:first-child{color:var(--mut);font-size:13px;width:36%}
@@ -116,6 +119,12 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
  <div class="bar" id="tabs"></div>
  <div class="wrap"><table id="grid"></table></div>
  <p class="mut hint">Each week starts blank: only the projects you add for that week appear, and hours stay with their week. Week, Month and Year columns total the same project and task, so recurring work keeps a running monthly and yearly figure. Drag a column header's right edge to resize it, or the bottom edge of the Project header to change row height. “Show weekend” brings Saturday and Sunday back. Drag the bottom edge of any row in the numbered left column to make that row taller, or the ↕ header for all rows; every column header resizes its column.</p>
+</div>
+
+<div class="card" id="dayc">
+ <div class="bar" style="margin-bottom:4px"><h2 style="margin:0">Daily comments</h2><span class="mut" style="font-size:12px" id="dcwk"></span></div>
+ <div id="dcbody"></div>
+ <p class="mut hint">Write what you worked on for each day. Comments save in this browser as you type and stay with that day when you move to other weeks. Use “Show weekend” to add Saturday and Sunday comments.</p>
 </div>
 
 <div class="card">
@@ -243,6 +252,8 @@ save();
 
 function migrate(){
  if(!S.hours||typeof S.hours!=="object")S.hours={};
+ if(!S.dc||typeof S.dc!=="object"||Array.isArray(S.dc))S.dc={};
+ for(const k in S.dc)if(typeof S.dc[k]!=="string")delete S.dc[k];
  if(!S.colw||typeof S.colw!=="object")S.colw={};
  if(!Array.isArray(S.projects))S.projects=[];
  if(typeof S.showWe!=="boolean")S.showWe=false;
@@ -336,6 +347,17 @@ function projCell(r){
  return h;
 }
 
+function drawDayComments(){
+ const el=$("#dcbody");if(!el)return;
+ const D=days(),DI=S.showWe?[0,1,2,3,4,5,6]:[2,3,4,5,6];
+ if(!S.dc||typeof S.dc!=="object"||Array.isArray(S.dc))S.dc={};
+ const rng=D[0].toLocaleDateString(undefined,{month:"short",day:"numeric"})+" – "+D[6].toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+ $("#dcwk").textContent="Week of "+rng;
+ el.innerHTML=DI.map(i=>{const d=D[i],k=iso(d),lab=d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+  return `<div class="dcr"><label for="dc_${k}">${lab}</label><textarea id="dc_${k}" data-dc="${k}" rows="2" placeholder="What did you work on ${d.toLocaleDateString(undefined,{weekday:"long"})}?">${esc(S.dc[k]||"")}</textarea></div>`}).join("");
+}
+$("#dcbody").addEventListener("input",e=>{const t=e.target;if(!t.dataset||!t.dataset.dc)return;
+ if(t.value)S.dc[t.dataset.dc]=t.value;else delete S.dc[t.dataset.dc];save()});
 function grid(){tabs();
  const D=days(),nm=["Sat","Sun","Mon","Tue","Wed","Thu","Fri"],DI=S.showWe?[0,1,2,3,4,5,6]:[2,3,4,5,6];
  $("#wk").textContent=D[0].toLocaleDateString(undefined,{month:"short",day:"numeric"})+" – "+D[6].toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
@@ -359,7 +381,7 @@ function grid(){tabs();
   `<td class="t" data-rt="${r.id}"></td><td class="t" data-mo="${r.id}"></td><td class="t" data-yr="${r.id}"></td><td class="n"><input data-f="notes" placeholder="Notes" value="${esc(r.notes)}"></td><td><button class="x" data-del="${r.id}" aria-label="Delete row">✕</button></td></tr>`;
  }
  h+="</tbody><tfoot><tr><td class=\"g\"></td><td colspan=\"6\" style=\"text-align:left\">Total hours</td>"+DI.map(i=>`<td data-dt="${iso(D[i])}"></td>`).join("")+"<td data-gt></td><td data-mt></td><td data-yt></td><td colspan=\"2\"></td></tr></tfoot>";
- const t=$("#grid");t.innerHTML=h;t.style.minWidth=COLKEYS.reduce((a,k)=>a+W(k),0)+"px";t.style.setProperty("--rh",S.rowh?S.rowh+"px":"auto");totals();
+ const t=$("#grid");t.innerHTML=h;t.style.minWidth=COLKEYS.reduce((a,k)=>a+W(k),0)+"px";t.style.setProperty("--rh",S.rowh?S.rowh+"px":"auto");totals();drawDayComments();
 }
 function totals(){
  const D=days().map(iso);let g=0;
@@ -759,7 +781,7 @@ $("#tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){filt=b.dataset
 $("#we").onclick=()=>{S.showWe=!S.showWe;save();grid()};
 const say=t=>{$("#fmsg").textContent=t};let dl=null;
 try{window.claude&&claude.use("downloads").then(d=>{dl=d}).catch(()=>{})}catch(e){}
-const snapshot=()=>JSON.stringify({app:"project-tracker",version:2,saved:new Date().toISOString(),projects:S.projects,rows:S.rows,reqs:S.reqs,hours:S.hours,colw:S.colw,ut:S.ut,utOpen:S.utOpen,pto:S.pto,ptoOpen:S.ptoOpen,showWe:S.showWe,rowh:S.rowh,rh:S.rh,sw:S.sw,sh:S.sh},null,2);
+const snapshot=()=>JSON.stringify({app:"project-tracker",version:2,saved:new Date().toISOString(),projects:S.projects,rows:S.rows,reqs:S.reqs,hours:S.hours,dc:S.dc,colw:S.colw,ut:S.ut,utOpen:S.utOpen,pto:S.pto,ptoOpen:S.ptoOpen,showWe:S.showWe,rowh:S.rowh,rh:S.rh,sw:S.sw,sh:S.sh},null,2);
 const download=(name,text,type="application/json")=>{const b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
 $("#saveNow").onclick=()=>{save();const b=$("#saveNow"),o="Save";b.textContent="Saved ✓";clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=o},1600);say("Saved to this browser at "+new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}))};
 $("#fsave").onclick=async()=>{
@@ -777,6 +799,7 @@ $("#ffile").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!
    if(Array.isArray(d.reqs)){const qids=new Set(S.reqs.map(q=>q.id));d.reqs.forEach(q=>{if(!qids.has(q.id))S.reqs.push(q)})}
   } else {
    S.rows=d.rows;S.hours=d.hours;S.projects=Array.isArray(d.projects)?d.projects:[];
+   if(d.dc&&typeof d.dc==="object"&&!Array.isArray(d.dc))S.dc=d.dc;else S.dc={};
    if(Array.isArray(d.reqs))S.reqs=d.reqs;
    if(d.colw&&typeof d.colw==="object")S.colw=d.colw;
    if(d.ut&&typeof d.ut==="object")S.ut=d.ut;
@@ -793,7 +816,7 @@ $("#ffile").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!
   $("#fname").value=fl.name.replace(/\.json$/i,"");save();all();say("Loaded "+fl.name+($("#fmerge").checked?" (merged)":""))}
  catch(x){say("That file isn’t a valid tracker file.")}};
 let cf=0;$("#fnew").onclick=()=>{const b=$("#fnew");if(!cf){cf=1;b.textContent="Click again to clear all";setTimeout(()=>{cf=0;b.textContent="New blank file"},4000);return}
- cf=0;b.textContent="New blank file";S={rows:[{id:uid("r"),wk:iso(wkStart(anchor)),kind:"direct",pid:"",project:"",task:"",pm:"",client:"",notes:"",status:"progress"}],projects:[],reqs:[],hours:{},colw:S.colw,showWe:S.showWe,rowh:S.rowh,rh:{},sw:S.sw,sh:S.sh};$("#fname").value="project-tracker";save();all();say("Started a blank file. Save the old one first if you want to keep it.")};
+ cf=0;b.textContent="New blank file";S={rows:[{id:uid("r"),wk:iso(wkStart(anchor)),kind:"direct",pid:"",project:"",task:"",pm:"",client:"",notes:"",status:"progress"}],projects:[],reqs:[],hours:{},dc:{},colw:S.colw,showWe:S.showWe,rowh:S.rowh,rh:{},sw:S.sw,sh:S.sh};$("#fname").value="project-tracker";save();all();say("Started a blank file. Save the old one first if you want to keep it.")};
 /* ---------- requests ---------- */
 let pane="time",RT=[""];
 const MO={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
