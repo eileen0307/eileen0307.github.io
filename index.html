@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Project Time Tracker</title>
 <style>
-:root{--bg:#f4f5f3;--card:#fff;--ink:#1b2a2f;--mut:#667378;--line:#dde2e0;--dir:#17697a;--ind:#e3a21a;--abs:#9a7bb5;--hl:#eaf1f1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13191b;--card:#1b2427;--ink:#e6eceb;--mut:#93a2a6;--line:#2c3A3e;--dir:#4cb5c7;--ind:#f0b84a;--abs:#b99cd0;--hl:#223034;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#13191b;--card:#1b2427;--ink:#e6eceb;--mut:#93a2a6;--line:#2c3A3e;--dir:#4cb5c7;--ind:#f0b84a;--abs:#b99cd0;--hl:#223034;color-scheme:dark}
+:root{--bg:#FFF7E6;--card:#FFFDF8;--ink:#2D3A47;--mut:#6C7985;--line:#EADCCB;--dir:#B46672;--ind:#A8B58A;--abs:#A9B7C6;--hl:#FBE8EC;--onAcc:#fff;--indT:#5F7244;--absT:#5E7488;--good:#4E6B48;--goodB:#93A877;--warn:#8A6A2A;--warnB:#E0BE78;--bad:#9A4E5C;--badB:#B46672;--today:#A8603A;--todayB:#D99A6C;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#222D37;--card:#2D3A47;--ink:#FFF7E6;--mut:#BAC4CE;--line:#44525F;--dir:#F7C8D3;--ind:#A8B58A;--abs:#A9B7C6;--hl:#3A4855;--onAcc:#2D3A47;--indT:#C3D0A6;--absT:#C6D3E0;--good:#B9D19F;--goodB:#A8B58A;--warn:#F0CC85;--warnB:#E0BE78;--bad:#F2A9B5;--badB:#B46672;--today:#F0B48A;--todayB:#D99A6C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#222D37;--card:#2D3A47;--ink:#FFF7E6;--mut:#BAC4CE;--line:#44525F;--dir:#F7C8D3;--ind:#A8B58A;--abs:#A9B7C6;--hl:#3A4855;--onAcc:#2D3A47;--indT:#C3D0A6;--absT:#C6D3E0;--good:#B9D19F;--goodB:#A8B58A;--warn:#F0CC85;--warnB:#E0BE78;--bad:#F2A9B5;--badB:#B46672;--today:#F0B48A;--todayB:#D99A6C;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif}
 main{max-width:1280px;margin:0 auto;padding:18px 14px 40px}
@@ -14,8 +14,8 @@ h1{font-size:22px;margin:0 0 14px;font-weight:650}h2{font-size:15px;margin:0 0 1
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 button,select,input{font:inherit;color:inherit}
 button{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
-button:hover{background:var(--hl)}button.on{background:var(--dir);color:#fff;border-color:var(--dir)}
-button.primary{background:var(--dir);color:#fff;border-color:var(--dir)}button.primary:hover{background:var(--dir);color:#fff;filter:brightness(1.08)}
+button:hover{background:var(--hl)}button.on{background:var(--dir);color:var(--onAcc);border-color:var(--dir);font-weight:600}
+button.primary{background:var(--dir);color:var(--onAcc);border-color:var(--dir);font-weight:600}button.primary:hover{background:var(--dir);color:var(--onAcc);filter:brightness(1.08)}
 :focus-visible{outline:2px solid var(--dir);outline-offset:1px}
 .sp{flex:1}.wk{font-weight:600}
 .wrap{overflow-x:auto}
@@ -48,7 +48,7 @@ tfoot td{background:var(--hl);font-weight:600;padding:7px 8px;text-align:center}
 table.s td,table.s th{padding:6px 8px}table.s td:last-child{text-align:right}
 table.s td,table.s th{height:var(--rh,auto)}
 svg text{fill:var(--mut);font-size:10px}
-tr.closed td{opacity:.6}.late{color:#d64545;font-weight:600}.soon{color:#c98a10;font-weight:600}
+tr.closed td{opacity:.6}.late{color:var(--bad);font-weight:600}.soon{color:var(--warn);font-weight:600}
 .hint{font-size:12px;margin:8px 0 0}
 .wsplit{display:flex;flex-direction:column;gap:5px;max-height:270px;overflow:auto;padding-right:4px;margin-top:8px}
 .wrow{display:grid;grid-template-columns:56px 1fr 32px 44px;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
@@ -76,11 +76,11 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 .dl{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;white-space:nowrap}
 .dln{min-width:44px;text-align:right}
 .dlt{flex:1;min-width:40px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--line) 75%,transparent);overflow:hidden}
-.dlt i{display:block;height:100%;border-radius:3px;background:#4a9e6b}
-.dlate .dlt i{background:#c0392b}.dlate{color:#c0392b}
-.dtoday .dlt i{background:#e0912f}.dtoday{color:#b26a00}
-.dsoon .dlt i{background:#d8b23c}.dsoon{color:#8a6d1f}
-.dfar .dlt i{background:#4a9e6b}.dfar{color:#2f7d4f}
+.dlt i{display:block;height:100%;border-radius:3px;background:var(--goodB)}
+.dlate .dlt i{background:var(--badB)}.dlate{color:var(--bad)}
+.dtoday .dlt i{background:var(--todayB)}.dtoday{color:var(--today)}
+.dsoon .dlt i{background:var(--warnB)}.dsoon{color:var(--warn)}
+.dfar .dlt i{background:var(--goodB)}.dfar{color:var(--good)}
 .qsub{font-size:11px;color:var(--mut);padding:2px 8px 6px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #uchart{margin-top:8px}
 #uchart svg{display:block}
@@ -88,11 +88,17 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 #utbl th[data-uk]:hover{background:color-mix(in srgb,var(--dir) 18%,var(--hl))}
 #utbl td+td,#utbl th+th{text-align:right}
 #utbl td.uv{font-weight:600;font-variant-numeric:tabular-nums}
-#pmsg{font-size:12px;font-weight:600;color:#2f7d4f;background:color-mix(in srgb,#4a9e6b 12%,transparent);border:1px solid color-mix(in srgb,#4a9e6b 38%,transparent);border-radius:6px;padding:3px 8px}
+#pmsg{font-size:12px;font-weight:600;color:var(--good);background:color-mix(in srgb,var(--goodB) 14%,transparent);border:1px solid color-mix(in srgb,var(--goodB) 42%,transparent);border-radius:6px;padding:3px 8px}
 #pmsg:empty{display:none}
-#pmsg.neg{color:#c0392b;background:color-mix(in srgb,#c0392b 10%,transparent);border-color:color-mix(in srgb,#c0392b 38%,transparent)}
+#pmsg.neg{color:var(--bad);background:color-mix(in srgb,var(--badB) 12%,transparent);border-color:color-mix(in srgb,var(--badB) 40%,transparent)}
 #pto input.bi{min-width:0}
 #ptbl td+td,#ptbl th+th{text-align:right}
+#yearend{border-left:4px solid var(--dir)}
+#ytbl{min-width:420px}#ytbl th,#ytbl td{padding:9px 12px;white-space:normal;vertical-align:top}
+#ytbl td:first-child{color:var(--mut);font-size:13px;width:36%}
+#ytbl td:last-child{text-align:left}
+#ytbl .big{display:block;font-weight:650;font-size:16px;line-height:1.25}
+#ytbl .sub{font-size:12px;color:var(--mut);margin-top:2px}
 </style></head><body><main>
 <h1>Project time tracker</h1>
 <div class="bar" id="fbar"><input id="fname" value="project-tracker" aria-label="File name" style="width:190px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--card)"><button id="fsave">Save to file</button><button id="fload">Load file</button><label class="mut"><input type="checkbox" id="fmerge"> Merge into current data</label><button id="fnew">New blank file</button><span id="fmsg" class="mut" role="status"></span><input type="file" id="ffile" accept=".json,application/json" hidden></div>
@@ -124,6 +130,12 @@ label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
    <div class="legend"><span><i class="dot" style="background:var(--dir)"></i>Direct</span><span><i class="dot" style="background:var(--ind)"></i>Indirect</span><span><i class="dot" style="background:var(--abs)"></i>Absence</span></div></div>
  </div>
  <p class="mut hint" id="whn">Drag the right edge of a summary table header to resize that column, or the bottom edge of the first header cell to change row height.</p>
+</div>
+
+<div class="card" id="yearend" hidden>
+ <div class="bar" style="margin-bottom:8px"><h2 style="margin:0" id="yeartitle">Year-end summary</h2><span class="mut" style="font-size:12px">Shows only in the last week of the year: Dec 25 to Dec 31.</span></div>
+ <div class="wrap"><table class="s" id="ytbl"><thead><tr><th>End-of-year result</th><th>This year</th></tr></thead><tbody id="ybody"></tbody></table></div>
+ <p class="mut hint">Utilization is direct hours divided by worked hours (direct + indirect). PTO left is the hours accrued by Dec 31 minus the PTO hours you logged up to Dec 31. The project is the one with the most direct hours logged this year; indirect rows are not counted.</p>
 </div>
 
 <div class="card" id="pto">
@@ -419,7 +431,7 @@ function summary(){
    let e=PM[k];if(!e){e=PM[k]={r,t:0};P.push(e)}e.t+=rt}}
  const wd=T.direct+T.indirect,pct=wd?T.direct/wd*100:0;
  $("#per").textContent=view==="week"?"Week of "+s.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):view==="month"?s.toLocaleDateString(undefined,{month:"long",year:"numeric"}):String(s.getFullYear());
- $("#stat").innerHTML=`<div><b>${f(wd)}</b><span>Worked hours</span></div><div><b style="color:var(--dir)">${f(T.direct)}</b><span>Direct</span></div><div><b style="color:var(--ind)">${f(T.indirect)}</b><span>Indirect</span></div><div><b style="color:var(--abs)">${f(T.abs)}</b><span>Absence (${f(T.abs/8)} days)</span></div>`;
+ $("#stat").innerHTML=`<div><b>${f(wd)}</b><span>Worked hours</span></div><div><b style="color:var(--dir)">${f(T.direct)}</b><span>Direct</span></div><div><b style="color:var(--indT)">${f(T.indirect)}</b><span>Indirect</span></div><div><b style="color:var(--absT)">${f(T.abs)}</b><span>Absence (${f(T.abs/8)} days)</span></div>`;
  $("#donut").innerHTML=wd?`<svg viewBox="0 0 40 40" width="150" height="150" role="img" aria-label="Direct ${pct.toFixed(0)} percent"><circle cx="20" cy="20" r="15.9155" fill="none" stroke="var(--ind)" stroke-width="7"/><circle cx="20" cy="20" r="15.9155" fill="none" stroke="var(--dir)" stroke-width="7" stroke-dasharray="${pct} ${100-pct}" transform="rotate(-90 20 20)"/><text x="20" y="21" text-anchor="middle" style="font-size:7px;fill:var(--ink);font-weight:600">${pct.toFixed(0)}%</text><text x="20" y="27" text-anchor="middle" style="font-size:3.4px">direct</text></svg><div class="legend" style="flex-direction:column;gap:6px"><span><i class="dot" style="background:var(--dir)"></i>Direct ${pct.toFixed(1)}%</span><span><i class="dot" style="background:var(--ind)"></i>Indirect ${(100-pct).toFixed(1)}%</span></div>`:`<span class="mut">No worked hours logged in this period.</span>`;
  wsplit();
  const W=700,H=190,L=26,n=keys.length,bw=(W-L)/n,mx=Math.max(1,...keys.map(k=>B[k].direct+B[k].indirect+B[k].abs));
@@ -485,11 +497,12 @@ function drawPto(){
  if(tg){tg.textContent=open?"Hide":"Show";tg.setAttribute("aria-expanded",open?"true":"false");tg.classList.toggle("on",open)}
  const K=ptoCalc(),P=K.c,msg=$("#pmsg");
  if(msg){msg.textContent=ptoMsg;msg.classList.toggle("neg",K.bal<0)}
+ drawYearEnd();
  if(!open)return;
- const bal=K.bal,balCol=bal<0?"#c0392b":bal<P.hpd?"#8a6d1f":"#2f7d4f";
- $("#pstat").innerHTML=`<div><b style="color:${balCol}">${f(bal)} hrs</b><span>Balance left (${f(bal/P.hpd)} days)</span></div><div><b>${f(K.acc)} hrs</b><span>Accrued to date${K.n?" ("+K.n+" pay period"+(K.n===1?"":"s")+" added)":""}</span></div><div><b style="color:var(--abs)">${f(K.used)} hrs</b><span>PTO used (${f(K.used/P.hpd)} days)</span></div><div><b>${f(K.year)} hrs</b><span>Yearly PTO: ${f(P.days)} days × ${f(P.hpd)} hrs</span></div>`;
+ const bal=K.bal,balCol=bal<0?"var(--bad)":bal<P.hpd?"var(--warn)":"var(--good)";
+ $("#pstat").innerHTML=`<div><b style="color:${balCol}">${f(bal)} hrs</b><span>Balance left (${f(bal/P.hpd)} days)</span></div><div><b>${f(K.acc)} hrs</b><span>Accrued to date${K.n?" ("+K.n+" pay period"+(K.n===1?"":"s")+" added)":""}</span></div><div><b style="color:var(--absT)">${f(K.used)} hrs</b><span>PTO used (${f(K.used/P.hpd)} days)</span></div><div><b>${f(K.year)} hrs</b><span>Yearly PTO: ${f(P.days)} days × ${f(P.hpd)} hrs</span></div>`;
  const pct=K.acc>0?Math.max(0,Math.min(100,K.used/K.acc*100)):0;
- $("#pbar").innerHTML=`<div class="sb" style="height:14px" title="${f(K.used)} of ${f(K.acc)} accrued hrs used"><span class="seg" style="width:${pct}%"><i style="width:100%;background:${K.used>K.acc?"#c0392b":"var(--abs)"}"></i></span></div>`;
+ $("#pbar").innerHTML=`<div class="sb" style="height:14px" title="${f(K.used)} of ${f(K.acc)} accrued hrs used"><span class="seg" style="width:${pct}%"><i style="width:100%;background:${K.used>K.acc?"var(--badB)":"var(--abs)"}"></i></span></div>`;
  $("#pinfo").textContent=`Started with ${f(P.accrued)} hrs accrued on ${ptoDate(parse(P.anchor))}. Each pay period (every ${P.period} days) adds ${f(P.rate)} hrs. Next payday: ${ptoDate(K.next)} (+${f(P.rate)} hrs).`;
  if(K.entries.length){
   const rows=K.entries.map(e=>`<tr><td style="text-align:left">${parse(e.d).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})}</td><td style="text-align:left">${esc(e.type||"")}</td><td>${f(e.v)}</td></tr>`).join("");
@@ -499,6 +512,44 @@ function drawPto(){
  set("#p_days",P.days);set("#p_hpd",P.hpd);set("#p_rate",P.rate);set("#p_period",P.period);set("#p_anchor",P.anchor);set("#p_accrued",P.accrued);
  const ty=$("#p_types");
  if(ty)ty.innerHTML='<span class="mut" style="font-size:12px">Types that use PTO:</span>'+ABS.map(t=>`<label class="f" style="color:var(--ink)"><input type="checkbox" data-pt="${esc(t)}"${P.types.includes(t)?" checked":""}> ${esc(t)}</label>`).join("");
+}
+/* ---------- year-end summary (last week of the year only) ---------- */
+function yearEndInfo(now){
+ const y=(now||new Date()).getFullYear(),y1=y+"-01-01",y2=y+"-12-31",M={},PJ={};
+ for(const r of S.rows){
+  if(r.kind==="abs")continue;
+  for(const[d,v]of Object.entries(S.hours[r.id]||{})){
+   if(!v||d<y1||d>y2)continue;
+   const m=M[d.slice(0,7)]||(M[d.slice(0,7)]={direct:0,indirect:0});
+   if(r.kind==="direct")m.direct+=v;else m.indirect+=v;
+   const k=r.pid||("n:"+(r.project||r.task||""));
+   if(r.kind!=="direct")continue;
+   const e=PJ[k]||(PJ[k]={h:0,r});e.h+=v;
+  }
+ }
+ let bestM=null;
+ for(const mk of Object.keys(M).sort()){
+  const m=M[mk],w=m.direct+m.indirect;if(!w)continue;
+  const u=m.direct/w*100;
+  if(!bestM||u>bestM.u)bestM={mk,u,direct:m.direct,worked:w};
+ }
+ let bestP=null;
+ for(const k in PJ){const e=PJ[k];if(!bestP||e.h>bestP.h)bestP=e}
+ const K=ptoCalc(parse(y2)),used=K.entries.filter(e=>e.d<=y2).reduce((a,e)=>a+e.v,0);
+ return{y,bestM,bestP,acc:K.acc,used,bal:K.acc-used,hpd:K.c.hpd};
+}
+function drawYearEnd(now){
+ const card=$("#yearend");if(!card)return;
+ const D=now||new Date();
+ const show=D.getMonth()===11&&D.getDate()>=25;
+ card.hidden=!show;if(!show)return;
+ const E=yearEndInfo(D),hpd=E.hpd;
+ $("#yeartitle").textContent="Year-end summary · "+E.y;
+ const mRow=E.bestM?`<b class="big">${new Date(+E.bestM.mk.slice(0,4),+E.bestM.mk.slice(5,7)-1,1).toLocaleDateString(undefined,{month:"long"})}</b><div class="sub">${E.bestM.u.toFixed(1)}% utilization · ${f(E.bestM.direct)} direct of ${f(E.bestM.worked)} worked hrs</div>`:`<span class="mut">No worked hours logged in ${E.y}.</span>`;
+ const balCol=E.bal<0?"var(--bad)":E.bal<hpd?"var(--warn)":"var(--good)";
+ const pRow=`<b class="big" style="color:${balCol}">${f(E.bal)} hrs</b><div class="sub">${f(E.bal/hpd)} days · Accrued ${f(E.acc)} hrs by Dec 31, used ${f(E.used)} hrs</div>`;
+ const jRow=E.bestP?`<b class="big" title="${esc(pfull(E.bestP.r))}">${esc(pshort(E.bestP.r)||"(untitled)")}</b><div class="sub">${f(E.bestP.h)} hrs${pcli(E.bestP.r)?" · "+esc(pcli(E.bestP.r)):''}</div>`:`<span class="mut">No project hours logged in ${E.y}.</span>`;
+ $("#ybody").innerHTML=`<tr><td>Month with the most utilization</td><td>${mRow}</td></tr><tr><td>PTO left at the end of the year</td><td>${pRow}</td></tr><tr><td>Project with the most hours logged</td><td>${jRow}</td></tr>`;
 }
 $("#pto").addEventListener("click",e=>{
  if(e.target.closest("#ptog")){S.ptoOpen=!S.ptoOpen;if(S.ptoOpen)ptoMsg="";save();drawPto()}
@@ -538,8 +589,8 @@ function uShort(by,k){
  return parse(k).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 }
 function uStat(v,target){return v===null||v===undefined?null:v>=target?"good":v>=target-U_MARGIN?"warn":"bad"}
-function uColor(s){return s==="good"?"#2f7d4f":s==="warn"?"#8a6d1f":s==="bad"?"#c0392b":"var(--mut)"}
-function uBar(s){return s==="good"?"#4a9e6b":s==="warn"?"#d8b23c":s==="bad"?"#c0392b":"#b7c0c2"}
+function uColor(s){return s==="good"?"var(--good)":s==="warn"?"var(--warn)":s==="bad"?"var(--bad)":"var(--mut)"}
+function uBar(s){return s==="good"?"var(--goodB)":s==="warn"?"var(--warnB)":s==="bad"?"var(--badB)":"var(--mut)"}
 function drawUtil(){
  const el=$("#util");if(!el)return;
  const open=!!S.utOpen,body=$("#ubody"),tg=$("#utog");
@@ -552,7 +603,7 @@ function drawUtil(){
  if(!G.length){$("#ustat").innerHTML="";$("#uchart").innerHTML='<span class="mut">No hours logged yet.</span>';$("#utable").innerHTML="";return}
  const tot=G.reduce((a,g)=>{a.direct+=g.direct;a.indirect+=g.indirect;a.abs+=g.abs;a.worked+=g.worked;a.total+=g.total;return a},{direct:0,indirect:0,abs:0,worked:0,total:0});
  const ou=tot.worked?tot.direct/tot.worked*100:null,ob=tot.total?tot.direct/tot.total*100:null,su=uStat(ou,UT_TARGET),sb=uStat(ob,BILL_TARGET);
- $("#ustat").innerHTML=`<div><b style="color:${uColor(su)}">${ou===null?"–":ou.toFixed(1)+"%"}</b><span>Utilization overall (target ${UT_TARGET}%)</span></div><div><b style="color:${uColor(sb)}">${ob===null?"–":ob.toFixed(1)+"%"}</b><span>Billability overall (target ${BILL_TARGET}%)</span></div><div><b style="color:var(--dir)">${f(tot.direct)}</b><span>Direct hrs</span></div><div><b>${f(tot.worked)}</b><span>Worked hrs (direct + indirect)</span></div><div><b style="color:var(--abs)">${f(tot.abs)}</b><span>Holiday / PTO (${f(tot.abs/8)} days)</span></div>`;
+ $("#ustat").innerHTML=`<div><b style="color:${uColor(su)}">${ou===null?"–":ou.toFixed(1)+"%"}</b><span>Utilization overall (target ${UT_TARGET}%)</span></div><div><b style="color:${uColor(sb)}">${ob===null?"–":ob.toFixed(1)+"%"}</b><span>Billability overall (target ${BILL_TARGET}%)</span></div><div><b style="color:var(--dir)">${f(tot.direct)}</b><span>Direct hrs</span></div><div><b>${f(tot.worked)}</b><span>Worked hrs (direct + indirect)</span></div><div><b style="color:var(--absT)">${f(tot.abs)}</b><span>Holiday / PTO (${f(tot.abs/8)} days)</span></div>`;
  const chrono=G.slice().sort((a,b)=>a.key<b.key?-1:1);
  const H=150,top=8,W=Math.max(640,chrono.length*64+40),L=36,bw=(W-L)/chrono.length,base=top+H;
  let svg=`<svg viewBox="0 0 ${W} ${H+52}" style="width:${W}px;min-width:100%" role="img" aria-label="Utilization and billability by ${by}">`;
@@ -570,7 +621,7 @@ function drawUtil(){
   const cx=x0+bwPx+gap+bwPx/2;
   if(chrono.length<=20||i%2===0)svg+=`<text x="${cx}" y="${base+14}" text-anchor="middle">${esc(uShort(by,g.key))}</text>`;
  });
- svg+="</svg><div class=\"legend\"><span><i class=\"dot\" style=\"background:#4a9e6b\"></i>Meets target</span><span><i class=\"dot\" style=\"background:#d8b23c\"></i>Up to 5 points below</span><span><i class=\"dot\" style=\"background:#c0392b\"></i>More than 5 points below</span><span>Left bar: Utilization (target 82%) · Right bar: Billability (target 74.6%)</span></div>";
+ svg+="</svg><div class=\"legend\"><span><i class=\"dot\" style=\"background:var(--goodB)\"></i>Meets target</span><span><i class=\"dot\" style=\"background:var(--warnB)\"></i>Up to 5 points below</span><span><i class=\"dot\" style=\"background:var(--badB)\"></i>More than 5 points below</span><span>Left bar: Utilization (target 82%) · Right bar: Billability (target 74.6%)</span></div>";
  $("#uchart").innerHTML=svg;
  const sort=S.ut.sort,dir=S.ut.dir;
  const val=(g,k)=>k==="key"?g.key:k==="util"?(g.worked?g.direct/g.worked:-1):k==="bill"?(g.total?g.direct/g.total:-1):(g[k]||0);
