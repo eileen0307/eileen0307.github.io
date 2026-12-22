@@ -245,7 +245,7 @@ const shorten=nm=>{let s=String(nm||"").replace(/^[A-Z]{2}\d{5,}(?:\.\d+)?-(?:US
 let S={rows:[],hours:{},projects:[],colw:{},ut:{by:"week",sort:"key",dir:-1}},anchor=new Date(),view="week",filt="all";
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
 if(!S||typeof S!=="object"||!Array.isArray(S.rows))S={rows:[],hours:{},projects:[],colw:{}};
-if(!S.rows.length)S=JSON.parse(JSON.stringify(SEED));
+if(!S.rows.length&&!(S.dc&&typeof S.dc==="object"&&Object.keys(S.dc).length))S=JSON.parse(JSON.stringify(SEED));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 migrate();
 save();
